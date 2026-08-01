@@ -200,6 +200,36 @@ export default function Dashboard({
     return validSurveys;
   }, [validSurveys, role, selectedRsFilter]);
 
+  const surveysWithConfig = useMemo(() => {
+    // Include the actual surveys PLUS the link config for this specific RS
+    const baseSurveys = surveys.filter(s => 
+      (isSurveyResponse(s) || s.id.startsWith('LINK_CONFIG_')) && 
+      s.namaRs !== '_MASTER_CONFIG_' && 
+      s.id !== 'MASTER_BENCHMARK'
+    );
+    if (role === 'admin') {
+      if (selectedRsFilter === 'admin') {
+        return baseSurveys.filter(s => {
+          const surveyUser = (s.dimensiScores as any)?.username || s.unitKerja;
+          return surveyUser?.toLowerCase() === 'admin' || s.namaRs === 'Administrator Pusat' || s.namaRs === '_LINK_CONFIG_';
+        });
+      } else if (selectedRsFilter === 'all') {
+        return baseSurveys;
+      } else {
+        return baseSurveys.filter(s => {
+          const surveyUser = (s.dimensiScores as any)?.username || s.unitKerja;
+          const surveyHospitalId = (s.dimensiScores as any)?.hospital_id;
+          return (surveyUser?.toLowerCase() === selectedRsFilter.toLowerCase() || 
+                  surveyHospitalId === selectedRsFilter || 
+                  s.namaRs.toLowerCase() === selectedRsFilter.toLowerCase() ||
+                  (s.namaRs === '_LINK_CONFIG_' && surveyUser?.toLowerCase() === selectedRsFilter.toLowerCase()));
+        });
+      }
+    }
+    return baseSurveys;
+  }, [surveys, role, selectedRsFilter]);
+
+
   const availableYears = useMemo(() => {
     const extractYear = (tanggalStr?: string) => {
       if (!tanggalStr) return new Date().getFullYear().toString();
@@ -425,8 +455,18 @@ export default function Dashboard({
               )}
             </div>
             <div>
-              <span className="font-sans font-extrabold text-sm text-[#2E7D82] tracking-tight block leading-tight">Medclin</span>
-              <span className="font-sans font-bold text-xs text-[#48B8BE] tracking-tight block leading-tight">Pro Academy</span>
+              <span 
+                className="font-sans font-extrabold text-sm text-[#2E7D82] tracking-tight block leading-tight"
+                style={{ textShadow: '1px 1px 1px rgba(15, 23, 42, 0.15), 2px 2px 1px rgba(15, 23, 42, 0.1)' }}
+              >
+                Medclin
+              </span>
+              <span 
+                className="font-sans font-bold text-xs text-[#48B8BE] tracking-tight block leading-tight"
+                style={{ textShadow: '1px 1px 1px rgba(15, 23, 42, 0.15), 2px 2px 1px rgba(15, 23, 42, 0.1)' }}
+              >
+                Pro Academy
+              </span>
             </div>
           </div>
           <button
@@ -472,10 +512,16 @@ export default function Dashboard({
               </div>
               {!isSidebarCollapsed && (
                 <div className="w-full overflow-hidden text-center transition-all duration-200">
-                  <span className="font-sans font-black text-[20px] text-[#1e6f73] tracking-tight block leading-snug">
+                  <span 
+                    className="font-sans font-black text-[20px] text-[#1e6f73] tracking-tight block leading-snug"
+                    style={{ textShadow: '1px 1px 1px rgba(15, 23, 42, 0.25), 2px 2px 1px rgba(15, 23, 42, 0.15)' }}
+                  >
                     Medclin
                   </span>
-                  <span className="font-sans font-extrabold text-[18px] text-[#f5fbfc] tracking-tight block leading-snug">
+                  <span 
+                    className="font-sans font-extrabold text-[18px] text-[#f5fbfc] tracking-tight block leading-snug"
+                    style={{ textShadow: '1px 1px 1px rgba(15, 23, 42, 0.25), 2px 2px 1px rgba(15, 23, 42, 0.15)' }}
+                  >
                     Pro Academy
                   </span>
                 </div>
@@ -851,7 +897,7 @@ export default function Dashboard({
 
         {activeTab === 'laporan' && (
           <LaporanTab 
-            surveys={activeHospitalSurveys}
+            surveys={surveysWithConfig}
             role={role}
             identifier={role === 'admin' ? selectedRsFilter : identifier}
             hospitalId={role === 'admin' ? selectedRsFilter : (hospitalId || '')}
